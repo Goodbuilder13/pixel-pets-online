@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pixel Pets Online</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0c0e1a;--bg2:#131629;--bg3:#1a1e3a;--text:#e8e8e8;--text2:#8088a8;--accent:#e94560;--accent2:#ff6b8a;--gold:#ffd700;--panel:rgba(19,22,41,0.92);--panel2:rgba(12,14,26,0.95);--border:rgba(233,69,96,0.22)}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'Silkscreen',monospace}
+button{font-family:'Silkscreen',monospace;cursor:pointer;border:none;outline:none;transition:all .15s}button:active{transform:scale(0.95)}
+input,select{font-family:'Silkscreen',monospace;background:var(--bg);color:var(--text);border:2px solid var(--border);padding:5px 8px;border-radius:4px;outline:none;font-size:10px}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:var(--bg2)}::-webkit-scrollbar-thumb{background:var(--accent);border-radius:3px}
+.screen{display:none;width:100%;height:100%;position:absolute;top:0;left:0;flex-direction:column}.screen.active{display:flex}
+#loginScreen{justify-content:center;align-items:center;background:radial-gradient(ellipse at center,#1a1e3a 0%,#0c0e1a 70%)}
+.login-box{text-align:center;padding:36px;background:var(--panel);border:2px solid var(--border);border-radius:14px;max-width:380px;width:90%}
+.login-box h1{font-family:'Press Start 2P',monospace;font-size:18px;color:var(--accent);margin-bottom:4px}
+.login-box .sub{color:var(--text2);font-size:9px;margin-bottom:20px}
+.login-box input{width:100%;margin-bottom:10px;font-size:12px;padding:10px}
+.btn-primary{background:linear-gradient(135deg,var(--accent),#c13050);color:#fff;padding:10px 20px;font-size:11px;border-radius:6px;width:100%}
+.game-header{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;background:var(--panel2);border-bottom:2px solid var(--border);z-index:10;flex-shrink:0;flex-wrap:wrap;gap:3px}
+.coins-d{font-family:'Press Start 2P',monospace;font-size:11px;color:var(--gold)}
+.header-btns{display:flex;gap:3px;flex-wrap:wrap}
+.header-btns button{background:var(--bg3);color:var(--text2);padding:5px 9px;font-size:8px;border-radius:4px;border:1px solid transparent}
+.header-btns button.active{background:var(--accent);color:#fff}
+.stats-bar{display:flex;gap:10px;padding:4px 10px;background:rgba(0,0,0,0.2);font-size:8px;color:var(--text2);flex-shrink:0;flex-wrap:wrap}
+.game-body{flex:1;overflow:hidden}.tab-content{display:none;height:100%;overflow-y:auto;padding:10px}.tab-content.active{display:block}
+/* Eggs */
+.egg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:8px}
+.egg-card{background:var(--panel);border:2px solid var(--border);border-radius:8px;padding:10px;text-align:center;transition:all .2s}.egg-card:hover{transform:translateY(-2px);border-color:rgba(233,69,96,0.4)}
+.egg-canvas{margin:0 auto 6px;display:block}
+.egg-name{font-family:'Press Start 2P',monospace;font-size:8px;margin-bottom:3px}
+.egg-cost{color:var(--gold);font-size:10px;margin-bottom:4px}
+.egg-info{font-size:6px;color:var(--text2);margin-bottom:6px;line-height:1.4}
+.btn-hatch{background:linear-gradient(135deg,var(--accent),#c13050);color:#fff;padding:6px 14px;font-size:9px;border-radius:4px}.btn-hatch:disabled{background:#222;color:#555;cursor:not-allowed}
+.btn-multi{background:linear-gradient(135deg,#a855f7,#7c3aed);color:#fff;padding:4px 8px;font-size:7px;border-radius:3px;margin-top:3px}.btn-multi:disabled{background:#222;color:#555}
+.pity-bar{height:3px;background:var(--bg);border-radius:2px;margin-top:4px;overflow:hidden}.pity-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--gold));border-radius:2px}
+.pity-label{font-size:6px;color:var(--text2);margin-top:1px}
+/* Pets */
+.pets-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:6px}
+.pet-card{background:var(--panel);border:2px solid var(--border);border-radius:6px;padding:6px;text-align:center;cursor:pointer;transition:all .2s;position:relative}.pet-card:hover{transform:translateY(-2px);border-color:var(--accent)}
+.pet-card canvas{margin:0 auto 3px;display:block;image-rendering:pixelated}
+.pet-name{font-size:8px;margin-bottom:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pet-species{font-size:6px;color:var(--text2)}
+.pet-rarity{position:absolute;top:3px;right:3px;font-size:5px;padding:1px 3px;border-radius:2px;font-family:'Press Start 2P',monospace}
+.pet-trait{position:absolute;top:3px;left:3px;font-size:5px;padding:1px 3px;border-radius:2px;background:rgba(0,0,0,0.5)}
+.rarity-common{background:#9ca3af;color:#111}.rarity-uncommon{background:#22c55e;color:#111}.rarity-rare{background:#3b82f6;color:#fff}.rarity-epic{background:#a855f7;color:#fff}.rarity-legendary{background:#ff8c00;color:#111}.rarity-mythical{background:#ef4444;color:#fff}.rarity-celestial{background:#06b6d4;color:#111}.rarity-divine{background:#ffd700;color:#111}.rarity-titanic{background:#ff00ff;color:#fff}.rarity-unknown{background:#ff0040;color:#fff}
+.trait-shiny{color:#ffd700;text-shadow:0 0 4px #ffd700}.trait-golden{color:#ffd700;text-shadow:0 0 6px #ff8c00}.trait-rainbow{background:linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f);-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:rbw 2s linear infinite;background-size:200%}@keyframes rbw{0%{background-position:0}100%{background-position:200%}}.trait-shadow{color:#444;text-shadow:0 0 8px #000}.trait-cosmic{color:#c4b5fd;text-shadow:0 0 6px #7c3aed}.trait-glitched{animation:gli .3s infinite;color:#0ff}@keyframes gli{0%{transform:translate(0)}50%{transform:translate(-2px,1px)}100%{transform:translate(0)}}
+/* DEV badge */
+.dev-badge{display:inline-block;background:linear-gradient(135deg,#f00,#f80,#ff0,#0f0,#0af,#80f,#f0f);background-size:300% 300%;animation:devShimmer 2s linear infinite;color:#fff;font-family:'Press Start 2P',monospace;font-size:7px;padding:2px 6px;border-radius:3px;margin-left:4px;vertical-align:middle;text-shadow:0 0 4px rgba(0,0,0,0.5)}
+@keyframes devShimmer{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+/* Signed pet tag */
+.signed-tag{display:block;text-align:center;font-size:6px;padding:1px 4px;background:linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-size:200%;animation:rbw 1.5s linear infinite;font-family:'Press Start 2P',monospace;margin-bottom:1px}
+/* Device ID */
+.device-id{position:fixed;top:4px;right:8px;font-size:7px;color:rgba(255,255,255,0.25);font-family:'Silkscreen',monospace;z-index:15;pointer-events:none}
+/* Admin panel */
+.admin-panel{max-width:600px;margin:0 auto}
+.admin-section{background:var(--panel);border:2px solid rgba(255,0,64,0.3);border-radius:8px;padding:12px;margin-bottom:10px}
+.admin-section h3{font-family:'Press Start 2P',monospace;font-size:9px;color:#ff0040;margin-bottom:8px}
+.admin-row{display:flex;gap:5px;margin-bottom:6px;align-items:center;flex-wrap:wrap}
+.admin-row label{font-size:8px;color:var(--text2);min-width:60px}
+.admin-row input,.admin-row select{font-size:9px;padding:4px 6px;flex:1;min-width:80px}
+.admin-btn{background:linear-gradient(135deg,#ff0040,#c00030);color:#fff;padding:5px 12px;font-size:8px;border-radius:4px;white-space:nowrap}
+.admin-btn:hover{filter:brightness(1.2)}
+.admin-btn.gold{background:linear-gradient(135deg,#ffd700,#f59e0b)}
+.admin-btn.purple{background:linear-gradient(135deg,#a855f7,#7c3aed)}
+.admin-btn.green{background:linear-gradient(135deg,#22c55e,#16a34a)}
+.admin-player-list{display:flex;flex-direction:column;gap:4px;max-height:200px;overflow-y:auto}
+.admin-player{display:flex;justify-content:space-between;align-items:center;background:rgba(0,0,0,0.3);border-radius:4px;padding:6px 8px;font-size:8px}
+.admin-player .ap-name{color:var(--text)}
+.admin-player .ap-info{color:var(--text2);font-size:7px}
+.admin-player .ap-online{color:#22c55e}.admin-player .ap-offline{color:#666}
+/* Admin broadcast toast */
+.admin-toast{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:500;background:rgba(0,0,0,0.95);border:3px solid #ff0040;border-radius:12px;padding:24px 36px;text-align:center;animation:toastIn 0.5s ease-out;max-width:80%;font-family:'Press Start 2P',monospace}
+.admin-toast .at-from{font-size:8px;color:#ff0040;margin-bottom:8px}.admin-toast .at-msg{font-size:12px;color:#fff;line-height:1.6}
+@keyframes toastIn{from{transform:translate(-50%,-50%) scale(0.5);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+/* Viewer */
+#petViewer{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.92);z-index:100;justify-content:center;align-items:center;flex-direction:column}#petViewer.active{display:flex}
+.close-v{position:absolute;top:10px;right:14px;background:none;color:#fff;font-size:22px;padding:6px;opacity:0.6}.close-v:hover{opacity:1}
+.viewer-info{text-align:center;margin-top:14px}.viewer-name{font-family:'Press Start 2P',monospace;font-size:13px;margin-bottom:3px}.viewer-details{font-size:9px;color:var(--text2);margin-bottom:8px}
+.viewer-actions{display:flex;gap:5px;justify-content:center;flex-wrap:wrap}
+.viewer-actions button{background:var(--bg3);color:var(--text);padding:6px 12px;font-size:8px;border-radius:4px;border:1px solid var(--border)}.viewer-actions button:hover{background:var(--accent)}.viewer-actions button:disabled{opacity:0.4}
+/* Hatch roulette */
+#hatchOverlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.97);z-index:200;justify-content:center;align-items:center;flex-direction:column;overflow:hidden}#hatchOverlay.active{display:flex}
+.roulette-wrap{position:relative;width:90%;max-width:500px;height:100px;overflow:hidden;border:2px solid rgba(255,255,255,0.08);border-radius:8px;background:rgba(10,10,30,0.9)}
+.roulette-strip{display:flex;position:absolute;top:0;left:0;height:100%}
+.roulette-item{width:90px;height:100px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;border-right:1px solid rgba(255,255,255,0.03)}
+.roulette-item canvas{image-rendering:pixelated}
+.roulette-item .ri-name{font-size:6px;color:var(--text2);margin-top:1px;text-align:center}
+.roulette-item .ri-rarity{font-size:5px;padding:1px 3px;border-radius:2px;display:inline-block;margin-top:1px}
+.roulette-pointer{position:absolute;top:-7px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:9px solid var(--accent);z-index:2;filter:drop-shadow(0 0 6px var(--accent))}
+.roulette-pointer-bot{position:absolute;bottom:-7px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:9px solid var(--accent);z-index:2}
+.roulette-center{position:absolute;top:0;left:50%;transform:translateX(-50%);width:90px;height:100%;border-left:2px solid var(--accent);border-right:2px solid var(--accent);background:rgba(233,69,96,0.05);z-index:1;pointer-events:none}
+.hatch-result{text-align:center;margin-top:16px;opacity:0;transition:opacity .5s}.hatch-result.show{opacity:1}
+.hatch-text{font-family:'Press Start 2P',monospace;font-size:15px;margin-bottom:4px}
+.hatch-sub{font-size:9px;color:var(--text2);margin-top:3px}
+.hatch-rarity-tag{display:inline-block;padding:3px 10px;border-radius:3px;font-family:'Press Start 2P',monospace;font-size:9px;margin-top:6px}
+.hatch-1in{font-size:8px;color:var(--text2);margin-top:4px;font-family:'Press Start 2P',monospace}
+.hatch-click{font-size:8px;color:var(--text2);margin-top:14px;animation:blink 1s infinite;opacity:0;transition:opacity .3s}.hatch-click.show{opacity:1}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.hatch-rarity-flash{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:203;opacity:0;transition:opacity .2s}
+.cutscene-pet{margin-top:14px;opacity:0;transition:opacity .5s,transform .5s;image-rendering:pixelated}.cutscene-pet.show{opacity:1;transform:scale(1)!important}
+@keyframes starSpin{0%{transform:translate(-50%,-50%) scale(0) rotate(0);opacity:0}40%{opacity:1}100%{transform:translate(-50%,-50%) scale(2.5) rotate(720deg);opacity:0}}
+/* Index */
+.index-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:5px}
+.index-item{background:var(--panel);border:2px solid var(--border);border-radius:6px;padding:5px;text-align:center;position:relative}
+.index-item.found{border-color:rgba(34,197,85,0.4)}
+.index-item.notfound{opacity:0.3;filter:grayscale(1)}
+.index-item canvas{margin:0 auto 2px;display:block;image-rendering:pixelated}
+.index-item .idx-name{font-size:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.index-item .idx-rarity{font-size:5px;padding:1px 3px;border-radius:2px;display:inline-block}
+.index-stats{margin-bottom:12px;text-align:center;font-size:10px;color:var(--text2)}
+.index-stats b{color:var(--accent)}
+/* Trade */
+.trade-section{max-width:550px;margin:0 auto}
+.trade-input-row{display:flex;gap:5px;margin-bottom:10px}
+.trade-input-row input{flex:1}.trade-input-row button{background:var(--accent);color:#fff;padding:5px 12px;font-size:9px;border-radius:4px}
+.trade-status{text-align:center;padding:14px;color:var(--text2);font-size:9px}
+.trade-area{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.trade-side{background:var(--panel);border:2px solid var(--border);border-radius:6px;padding:8px;min-height:120px}
+.trade-side h3{font-size:8px;margin-bottom:5px;color:var(--accent)}
+.trade-pets{display:flex;flex-wrap:wrap;gap:3px}
+.trade-pet-mini{width:50px;height:62px;border:1px solid var(--border);border-radius:3px;cursor:pointer;text-align:center;padding:2px;overflow:hidden}
+.trade-pet-mini:hover{border-color:var(--accent)}.trade-pet-mini.selected{border-color:var(--gold);border-width:2px}
+.trade-pet-mini canvas{display:block;margin:0 auto;image-rendering:pixelated}
+.trade-pet-mini .tpm-n{font-size:5px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trade-confirm-area{text-align:center;margin-top:10px;display:flex;gap:6px;justify-content:center}
+/* Quests */
+.quest-list{display:flex;flex-direction:column;gap:6px;max-width:450px;margin:0 auto}
+.quest-card{background:var(--panel);border:2px solid var(--border);border-radius:6px;padding:10px;display:flex;justify-content:space-between;align-items:center}
+.quest-title{font-size:9px;margin-bottom:2px}.quest-desc{font-size:7px;color:var(--text2)}.quest-progress{font-size:7px;color:var(--gold);margin-top:1px}
+.quest-reward .amt{font-size:10px;color:var(--gold)}.quest-reward button{margin-top:2px;background:var(--accent);color:#fff;padding:3px 8px;font-size:7px;border-radius:3px}.quest-reward button:disabled{background:#333;color:#555}
+.daily-bonus{background:linear-gradient(135deg,rgba(233,69,96,0.12),rgba(168,85,247,0.12));border:2px solid rgba(233,69,96,0.25);border-radius:8px;padding:12px;text-align:center;margin-bottom:12px}
+.daily-bonus h3{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--accent);margin-bottom:6px}
+.streak-dots{display:flex;gap:4px;justify-content:center;margin-bottom:6px}
+.streak-dot{width:24px;height:24px;border-radius:50%;background:var(--bg);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:7px;color:var(--text2)}
+.streak-dot.filled{background:var(--accent);border-color:var(--accent);color:#fff}.streak-dot.current{border-color:var(--gold);box-shadow:0 0 6px rgba(255,215,0,0.4)}
+/* Bookmarklet */
+.bm-section{max-width:450px;margin:0 auto;text-align:center}
+.bm-section h2{font-family:'Press Start 2P',monospace;font-size:11px;color:var(--accent);margin-bottom:10px}
+.bm-section p{font-size:8px;color:var(--text2);margin-bottom:8px;line-height:1.6}
+.bm-link{display:inline-block;background:linear-gradient(135deg,var(--accent),#c13050);color:#fff;padding:10px 20px;font-size:10px;border-radius:6px;text-decoration:none;cursor:grab;margin:8px 0}
+.bm-code{background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:6px;font-size:6px;color:var(--text2);word-break:break-all;text-align:left;max-height:60px;overflow-y:auto;user-select:all}
+.passive-ind{position:fixed;bottom:10px;right:10px;background:var(--panel);border:1px solid rgba(255,215,0,0.3);border-radius:5px;padding:5px 10px;font-size:8px;color:var(--gold);z-index:50;pointer-events:none;opacity:0.8}
+.notif{position:fixed;top:50px;right:10px;background:var(--panel);border:2px solid var(--accent);border-radius:6px;padding:8px 14px;font-size:9px;z-index:300;animation:slideIn .3s;max-width:240px}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+.particle{position:fixed;pointer-events:none;z-index:204;border-radius:50%}
+.filter-bar{display:flex;gap:5px;margin-bottom:8px;flex-wrap:wrap}
+.stars-bg{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0}
+@keyframes shake{0%{transform:translate(0)}10%{transform:translate(-6px,3px)}20%{transform:translate(6px,-4px)}30%{transform:translate(-4px,6px)}40%{transform:translate(4px,-6px)}50%{transform:translate(-6px,2px)}60%{transform:translate(6px,-2px)}70%{transform:translate(-3px,4px)}80%{transform:translate(3px,-3px)}100%{transform:translate(0)}}
+@media(max-width:600px){.egg-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.pets-grid{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}.header-btns button{padding:3px 6px;font-size:7px}.index-grid{grid-template-columns:repeat(auto-fill,minmax(65px,1fr))}}
+</style>
+</head>
+<body>
+<canvas class="stars-bg" id="starsCv"></canvas>
+<div class="screen active" id="loginScreen"><div class="login-box"><canvas id="loginPetCv" width="160" height="50" style="margin:0 auto 10px;display:block;image-rendering:pixelated"></canvas><h1>PIXEL PETS</h1><p class="sub">COLLECT · HATCH · TRADE</p><input type="text" id="usernameInput" placeholder="Username..." maxlength="20" autocomplete="off"><button class="btn-primary" onclick="doLogin()">PLAY</button><p id="loginError" style="color:var(--accent);margin-top:6px;display:none;font-size:8px"></p></div></div>
+<div class="device-id" id="deviceIdDisplay"></div>
+<div class="screen" id="gameScreen">
+<div class="game-header">
+<div class="coins-d">🪙 <span id="coinD">0</span></div>
+<div class="header-btns"><button class="active" data-tab="eggs">EGGS</button><button data-tab="pets">PETS</button><button data-tab="index">INDEX</button><button data-tab="quests">QUESTS</button><button data-tab="trade">TRADE</button><button data-tab="bm">LINK</button><button data-tab="admin" id="adminTabBtn" style="display:none;background:linear-gradient(135deg,#ff0040,#c00);color:#fff">DEV🔨</button></div>
+<div style="font-size:8px;color:var(--text2)"><span style="width:5px;height:5px;background:#22c55e;border-radius:50%;display:inline-block;animation:blink 2s infinite"></span> <span id="onlineC">0</span></div>
+</div>
+<div class="stats-bar"><span>👤 <span id="userD"></span></span><span>🐾 <span id="petC">0</span></span><span>💰 <span id="incD">0</span>/s</span><span>🥚 <span id="hatchD">0</span></span><span id="luckDisplay" style="display:none">🍀 <span id="luckVal">1</span>x</span></div>
+<div class="game-body">
+<div class="tab-content active" id="tab-eggs">
+<div style="display:flex;gap:8px;margin-bottom:8px;align-items:center;flex-wrap:wrap">
+<button id="autoRollBtn" onclick="toggleAutoRoll()" style="background:var(--bg3);color:var(--text2);padding:5px 12px;font-size:8px;border-radius:4px;border:1px solid var(--border)">🔄 AUTO-ROLL: OFF</button>
+<select id="autoRollEgg" style="font-size:8px;padding:4px"></select>
+<span id="autoRollStatus" style="font-size:7px;color:var(--text2)"></span>
+</div>
+<div class="egg-grid" id="eggGrid"></div></div>
+<div class="tab-content" id="tab-pets"><div class="filter-bar"><select id="sortS" onchange="renderPets()"><option value="newest">Newest</option><option value="rarity">Rarity</option><option value="name">Name</option><option value="income">Income</option></select><select id="filterR" onchange="renderPets()"><option value="all">All</option></select><input type="text" id="searchP" placeholder="Search..." oninput="renderPets()" style="flex:1;min-width:50px"></div><div class="pets-grid" id="petsGrid"></div><div id="noPetsMsg" style="text-align:center;padding:24px;color:var(--text2);font-size:9px;display:none">No pets yet! 🥚</div></div>
+<div class="tab-content" id="tab-index"><div id="indexContent"></div></div>
+<div class="tab-content" id="tab-quests"><div id="questContent"></div></div>
+<div class="tab-content" id="tab-trade"><div class="trade-section"><h2 style="font-family:'Press Start 2P',monospace;font-size:10px;color:var(--accent);margin-bottom:10px;text-align:center">TRADING</h2><div class="trade-input-row"><input type="text" id="tradeU" placeholder="Username..." maxlength="20"><button onclick="sendTradeReq()">TRADE</button></div><div class="trade-status" id="tradeStatus">Enter username to trade</div><div id="tradeArea" style="display:none"><div class="trade-area"><div class="trade-side"><h3>YOUR OFFER</h3><div class="trade-pets" id="tradeYour"></div></div><div class="trade-side"><h3>THEIR OFFER</h3><div class="trade-pets" id="tradeTheir"></div></div></div><div class="trade-confirm-area"><button class="btn-primary" style="width:auto;padding:6px 20px" onclick="confirmTrade()">CONFIRM</button><button style="background:var(--bg3);color:var(--text);padding:6px 14px;border-radius:4px;border:1px solid var(--border)" onclick="cancelTrade()">CANCEL</button></div></div></div></div>
+<div class="tab-content" id="tab-bm"><div class="bm-section"><h2>BROWSER PET</h2><p>Drag to your bookmarks bar! Your username and server are embedded — works on any site.</p><a class="bm-link" id="bmLink" href="#">🐾 Pixel Pet</a><p style="font-size:7px">Or copy:</p><div class="bm-code" id="bmCode"></div></div></div>
+<div class="tab-content" id="tab-admin">
+<div class="admin-panel">
+<div class="admin-section"><h3>🔨 ADMIN CONTROL PANEL</h3>
+<div class="admin-row"><label>Target:</label><select id="adminTarget" onchange="adminLoadTarget()"><option value="">Select player...</option></select></div>
+<div class="admin-row"><button class="admin-btn" onclick="adminRefreshPlayers()">🔄 Refresh Players</button></div>
+<div class="admin-player-list" id="adminPlayerList"></div>
+</div>
+<div class="admin-section"><h3>💰 COINS</h3>
+<div class="admin-row"><label>Amount:</label><input type="number" id="adminCoins" value="1000000" min="0"><button class="admin-btn gold" onclick="adminSetCoins()">SET COINS</button><button class="admin-btn green" onclick="adminBless()">BLESS (+)</button><button class="admin-btn" onclick="adminSmite()">⚡ SMITE</button></div>
+</div>
+<div class="admin-section"><h3>🍀 LUCK</h3>
+<div class="admin-row"><label>Multiplier:</label><input type="number" id="adminLuck" value="1" min="1" max="99999" step="1"><button class="admin-btn purple" onclick="adminSetLuck()">SET LUCK</button></div>
+<div style="font-size:7px;color:var(--text2);margin-top:2px">1 = normal. 100 = 100x more likely to get rare. Affects your next rolls.</div>
+</div>
+<div class="admin-section"><h3>🎁 GIVE PET</h3>
+<div class="admin-row"><label>Species:</label><select id="adminSpecies"></select></div>
+<div class="admin-row"><label>Rarity:</label><select id="adminRarity"></select></div>
+<div class="admin-row"><label>Trait:</label><select id="adminTrait"></select></div>
+<div class="admin-row"><label>Signed:</label><input type="checkbox" id="adminSigned" checked> <span style="font-size:7px;color:var(--text2)">Sign with your name</span></div>
+<div class="admin-row"><button class="admin-btn green" onclick="adminGivePet()">🎁 GIVE PET</button></div>
+</div>
+<div class="admin-section"><h3>🔥 STEAL PET</h3>
+<div id="adminStealList" style="font-size:8px;color:var(--text2)">Select a target player first</div>
+</div>
+<div class="admin-section"><h3>✍️ SIGN PET</h3>
+<div id="adminSignList" style="font-size:8px;color:var(--text2)">Select a target player first</div>
+</div>
+<div class="admin-section"><h3>📢 BROADCAST</h3>
+<div class="admin-row"><input type="text" id="adminBroadcastMsg" placeholder="Message to all players..." style="flex:2"><button class="admin-btn" onclick="adminBroadcast()">📢 SEND</button></div>
+</div>
+</div>
+</div>
+</div></div>
+<div id="petViewer"><button class="close-v" onclick="closeViewer()">✕</button><canvas id="viewerCv" width="200" height="200" style="image-rendering:pixelated"></canvas><div class="viewer-info"><div class="viewer-name" id="vName"></div><div class="viewer-details" id="vDetails"></div><div class="viewer-actions"><button onclick="petInteract('pet')">🤚 Pet</button><button onclick="petInteract('feed')">🍖 Feed</button><button onclick="petInteract('play')">🎾 Play</button><button id="cdBtn" style="display:none;font-size:7px;color:var(--text2);background:none;cursor:default" disabled></button><button onclick="releasePet()" style="border-color:#c33">Release</button></div></div></div>
+<div id="hatchOverlay"><div class="roulette-wrap" id="rouletteWrap"><div class="roulette-pointer"></div><div class="roulette-pointer-bot"></div><div class="roulette-center"></div><div class="roulette-strip" id="rouletteStrip"></div></div><canvas id="cutsceneCv" width="200" height="200" style="display:none" class="cutscene-pet"></canvas><div class="hatch-result" id="hatchResult"><div class="hatch-text" id="hText"></div><div class="hatch-rarity-tag" id="hTag"></div><div class="hatch-sub" id="hSub"></div><div class="hatch-1in" id="h1in"></div></div><div class="hatch-click" id="hClick">Click to continue</div></div>
+<div class="hatch-rarity-flash" id="rFlash"></div>
+<div class="passive-ind" id="passiveInd" style="display:none">+<span id="passiveAmt">0</span> 🪙/s</div>
+<script src="data.js"></script>
+<script>
+// ===== RENDERER =====
+let animFrame=0;
+function hex2rgb(h){if(!h)return[128,128,128];h=h.replace('#','');if(h.length===3)return[parseInt(h[0]+h[0],16),parseInt(h[1]+h[1],16),parseInt(h[2]+h[2],16)];return[parseInt(h.substr(0,2),16),parseInt(h.substr(2,2),16),parseInt(h.substr(4,2),16)];}
+function cl(v){return Math.max(0,Math.min(255,Math.round(v)));}
+function applyTrait(c,tr,x,y){
+  switch(tr){
+    case 'rainbow':return`hsl(${(x*30+y*20+animFrame*5)%360},80%,55%)`;
+    case 'shiny':if(Math.sin((x+y)*0.5+animFrame*0.15)*0.5+0.5>0.85)return'#fffbe6';break;
+    case 'golden':{const[r,g,b]=hex2rgb(c);return`rgb(${cl(r*0.6+153)},${cl(g*0.5+107)},${cl(b*0.2)})`;}
+    case 'shadow':{const[r,g,b]=hex2rgb(c);return`rgb(${cl(r*0.25)},${cl(g*0.2)},${cl(b*0.3+20)})`;}
+    case 'cosmic':{const[r,g,b]=hex2rgb(c);return`rgb(${cl(r*0.7+50)},${cl(g*0.5+30)},${cl(b*0.8+80)})`;}
+    case 'void':{const[r,g,b]=hex2rgb(c);return`rgb(${cl(r*0.12+10)},${cl(g*0.08)},${cl(b*0.15+15)})`;}
+    case 'glitched':if(Math.random()<0.1)return['#0ff','#f0f','#ff0','#0f0','#f00'][Math.floor(Math.random()*5)];break;
+    case 'celestial':{const[r,g,b]=hex2rgb(c);const gw=Math.sin(animFrame*0.1+x*0.3)*30;return`rgb(${cl(r+gw+20)},${cl(g+gw)},${cl(b*0.6)})`;}
+    case 'ethereal':{const[r,g,b]=hex2rgb(c);return`rgba(${cl(r*1.2+30)},${cl(g*1.2+30)},${cl(b*1.2+30)},0.55)`;}
+    case 'divine':{const[r,g,b]=hex2rgb(c);const gw=Math.sin(animFrame*0.08+x*0.4)*20+20;return`rgb(${cl(r+gw)},${cl(g+gw*0.8)},${cl(b*0.3)})`;}
+  }
+  return c;
+}
+function drawPet(ctx,pet,size,frame,ox,oy,flip){
+  ox=ox||0;oy=oy||0;
+  const sp=SPECIES.find(s=>s.id===pet.species);if(!sp)return;
+  const sd=SP[sp.sprite];if(!sd)return;
+  const pal=PAL[sp.pal];if(!pal)return;
+  const rows=sd.f[(frame||0)%sd.f.length];
+  const gh=rows.length,gw=rows[0].length;
+  const trait=TRAITS.find(t=>t.id===pet.trait)||TRAITS[0];
+  const scale=trait.scale||1;
+  const px=(size/Math.max(gw,gh))*scale;
+  const sx=ox+(size-gw*px)/2,sy=oy+(size-gh*px)/2;
+  ctx.save();if(flip){ctx.translate(ox*2+size,0);ctx.scale(-1,1);}
+  const grid=[];
+  for(let y=0;y<gh;y++){grid[y]=[];for(let x=0;x<gw;x++){const ch=rows[y]?rows[y][x]:'.';grid[y][x]=(ch&&ch!=='.')?ch:null;}}
+  ctx.fillStyle='#111';
+  for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){
+    if(!grid[y][x]){let adj=false;for(const[dy,dx]of[[-1,0],[1,0],[0,-1],[0,1]]){const ny=y+dy,nx=x+dx;if(ny>=0&&ny<gh&&nx>=0&&nx<gw&&grid[ny][nx])adj=true;}
+    if(adj)ctx.fillRect(Math.round(sx+x*px),Math.round(sy+y*px),Math.ceil(px),Math.ceil(px));}
+  }
+  for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){
+    if(!grid[y][x])continue;
+    let c=pal[grid[y][x]]||'#f0f';c=applyTrait(c,pet.trait,x,y);
+    ctx.fillStyle=c;const dx=Math.round(sx+x*px),dy=Math.round(sy+y*px),dw=Math.ceil(px),dh=Math.ceil(px);
+    ctx.fillRect(dx,dy,dw,dh);
+    if(px>=2.5){ctx.fillStyle='rgba(255,255,255,0.1)';ctx.fillRect(dx,dy,dw,1);ctx.fillStyle='rgba(0,0,0,0.12)';ctx.fillRect(dx,dy+dh-1,dw,1);}
+  }
+  ctx.restore();
+}
+function drawEgg(ctx,egg,size,w){
+  const cx=size/2,cy=size/2,ew=size*0.28,eh=size*0.38;
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(Math.sin(w||0)*0.08);
+  ctx.fillStyle='rgba(0,0,0,0.15)';ctx.beginPath();ctx.ellipse(1,eh*0.7,ew*0.5,eh*0.08,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#111';ctx.beginPath();ctx.ellipse(0,0,ew+2,eh+2,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=egg.color;ctx.beginPath();ctx.ellipse(0,0,ew,eh,0,0,Math.PI*2);ctx.fill();
+  ctx.save();ctx.beginPath();ctx.ellipse(0,0,ew,eh,0,0,Math.PI*2);ctx.clip();
+  // Unique patterns per egg
+  const eid=egg.id;const idx=EGGS.indexOf(egg);
+  if(idx%5===1){ctx.fillStyle='rgba(255,255,255,0.12)';[[-0.3,-0.2],[0.2,0.15],[0,-0.35],[0.25,0.3],[-0.15,0.25]].forEach(([x,y])=>{ctx.beginPath();ctx.arc(x*ew*1.5,y*eh*1.2,ew*0.09,0,Math.PI*2);ctx.fill();});}
+  else if(idx%5===2){ctx.strokeStyle='rgba(255,255,255,0.15)';ctx.lineWidth=1.5;for(let i=-2;i<3;i++){ctx.beginPath();for(let x=-ew;x<ew;x+=2)ctx.lineTo(x,i*eh*0.25+Math.sin(x*0.15)*3);ctx.stroke();}}
+  else if(idx%5===3){ctx.strokeStyle='rgba(255,255,255,0.18)';ctx.lineWidth=1;[[-0.3,-0.3],[0.3,-0.2],[0,0.1],[0.2,0.3],[-0.2,0.2]].forEach(([x,y])=>{ctx.beginPath();const sx=x*ew*1.3,sy=y*eh*1.2;ctx.moveTo(sx,sy-4);ctx.lineTo(sx+4,sy);ctx.lineTo(sx,sy+4);ctx.lineTo(sx-4,sy);ctx.closePath();ctx.stroke();});}
+  else if(idx%5===4){ctx.fillStyle='rgba(255,255,255,0.2)';for(let i=0;i<5;i++){const x=Math.sin(i*2.5)*ew*0.5,y=Math.cos(i*1.8)*eh*0.5,s=1+i%2;ctx.fillRect(x-s/2,y-s/2,s,s);}}
+  else{ctx.strokeStyle='rgba(0,0,0,0.2)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-ew*0.2,-eh*0.15);ctx.lineTo(0,0);ctx.lineTo(ew*0.15,eh*0.1);ctx.stroke();}
+  ctx.restore();
+  ctx.fillStyle='rgba(255,255,255,0.18)';ctx.beginPath();ctx.ellipse(-ew*0.2,-eh*0.28,ew*0.2,eh*0.22,-0.3,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,0.35)';ctx.font=`bold ${size*0.13}px 'Press Start 2P',monospace`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('?',0,-eh*0.04);
+  ctx.restore();
+}
+
+// ===== GAME STATE =====
+let GS={username:'',coins:100,pets:[],totalHatched:0,totalCoins:0,pity:{},dailyStreak:0,lastDaily:0,qp:{},collection:new Set(),createdAt:Date.now()};
+let ws=null,currentTradeId=null,viewingPet=null;
+let deviceId=0,isAdmin=false,serverLuck=1;
+
+function calcIncome(){let t=0;GS.pets.forEach(p=>{const sp=SPECIES.find(s=>s.id===p.species);const tr=TRAITS.find(t=>t.id===p.trait);if(sp&&tr)t+=(RARITY_INCOME[sp.rarity]||0)*tr.mult;});return t;}
+function save(){try{
+  const colArr=GS.collection instanceof Set?Array.from(GS.collection):Array.isArray(GS.collection)?GS.collection:[];
+  const toSave=Object.assign({},GS,{collection:colArr});
+  localStorage.setItem('pp_save',JSON.stringify(toSave));
+  localStorage.setItem('pixelpets_username',GS.username);localStorage.setItem('pixelpets_server',location.origin);
+}catch(e){}}
+function load(){try{const d=localStorage.getItem('pp_save');if(d){const p=JSON.parse(d);GS={...GS,...p};GS.collection=new Set(Array.isArray(GS.collection)?GS.collection:(GS.collection||[]));if(!GS.pity)GS.pity={};if(!GS.qp)GS.qp={};return true;}}catch(e){}GS.collection=new Set();return false;}
+function sync(){if(!GS.username)return;fetch('/api/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:GS.username,pets:GS.pets,coins:GS.coins})}).catch(()=>{});}
+function fmt(n){n=parseFloat(n);if(n>=1e15)return(n/1e15).toFixed(1)+'Q';if(n>=1e12)return(n/1e12).toFixed(1)+'T';if(n>=1e9)return(n/1e9).toFixed(1)+'B';if(n>=1e6)return(n/1e6).toFixed(1)+'M';if(n>=1e3)return(n/1e3).toFixed(1)+'K';return Math.floor(n).toString();}
+function notify(t){const ex=document.querySelector('.notif');if(ex)ex.remove();const d=document.createElement('div');d.className='notif';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2500);}
+function updateUI(){
+  document.getElementById('coinD').textContent=fmt(GS.coins);
+  document.getElementById('petC').textContent=GS.pets.length;
+  document.getElementById('incD').textContent=fmt(calcIncome().toFixed(1));
+  document.getElementById('hatchD').textContent=GS.totalHatched;
+  if(serverLuck>1){document.getElementById('luckDisplay').style.display='';document.getElementById('luckVal').textContent=serverLuck;document.getElementById('luckDisplay').style.color='#22c55e';}else{document.getElementById('luckDisplay').style.display='none';}
+  document.querySelectorAll('.btn-hatch,.btn-multi').forEach(b=>{b.disabled=GS.coins<parseFloat(b.dataset.cost);});
+  const inc=calcIncome();const ind=document.getElementById('passiveInd');
+  if(inc>0){ind.style.display='block';document.getElementById('passiveAmt').textContent=fmt(inc.toFixed(1));}else ind.style.display='none';
+}
+
+// ===== TABS =====
+function switchTab(tab){document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));document.querySelectorAll('.header-btns button').forEach(b=>b.classList.remove('active'));document.getElementById('tab-'+tab).classList.add('active');document.querySelector(`[data-tab="${tab}"]`).classList.add('active');if(tab==='pets')renderPets();if(tab==='index')renderIndex();if(tab==='quests')renderQuests();if(tab==='bm')updateBM();if(tab==='admin')adminRefreshPlayers();}
+document.querySelectorAll('.header-btns button').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
+// Populate rarity filter
+RARITY_ORDER.forEach(r=>{const o=document.createElement('option');o.value=r;o.textContent=RARITY_LABELS[r];document.getElementById('filterR').appendChild(o);});
+
+// ===== EGGS =====
+function renderEggs(){
+  const g=document.getElementById('eggGrid');g.innerHTML='';
+  populateAutoRollSelect();
+  EGGS.forEach(egg=>{
+    const c=document.createElement('div');c.className='egg-card';
+    const cv=document.createElement('canvas');cv.width=70;cv.height=70;cv.className='egg-canvas';drawEgg(cv.getContext('2d'),egg,70);
+    const tw=egg.pools.reduce((s,p)=>s+p.w,0);
+    let info=egg.pools.map(p=>{const pct=(p.w/tw)*100;const label=p.r==='unknown'?'???':RARITY_LABELS[p.r];return`${label}: ${pct<0.001?'???':pct<0.01?pct.toExponential(0):pct.toFixed(pct<1?2:1)}%`;}).join('<br>');
+    const pity=GS.pity[egg.id]||0;
+    const cost3=egg.cost*3,cost10=egg.cost*9;
+    c.innerHTML=`<div class="egg-name" style="color:${egg.color}">${egg.name}</div><div class="egg-cost">🪙 ${fmt(egg.cost)}</div><div class="egg-info">${info}</div><button class="btn-hatch" data-cost="${egg.cost}" onclick="doHatch('${egg.id}')">HATCH</button> <button class="btn-multi" data-cost="${cost3}" onclick="doMulti('${egg.id}',3)">3x</button> <button class="btn-multi" data-cost="${cost10}" onclick="doMulti('${egg.id}',10)">10x</button><div class="pity-bar"><div class="pity-fill" style="width:${Math.min(100,(pity/50)*100)}%"></div></div><div class="pity-label">Pity: ${pity}/50</div>`;
+    c.prepend(cv);g.appendChild(c);
+  });
+}
+
+// ===== ROLLING =====
+function rollRarity(egg){
+  // Apply luck: boost weights of rarer pools
+  const luck=serverLuck||1;
+  const boosted=egg.pools.map(p=>{
+    const ri=RARITY_ORDER.indexOf(p.r);
+    return {r:p.r,w:ri>=2?p.w*Math.pow(luck,Math.min(ri-1,5)):p.w};
+  });
+  const tw=boosted.reduce((s,p)=>s+p.w,0);
+  const pity=GS.pity[egg.id]||0;
+  if(pity>=50){GS.pity[egg.id]=0;const hi=boosted.filter(p=>RARITY_ORDER.indexOf(p.r)>=3);if(hi.length){const tw2=hi.reduce((s,p)=>s+p.w,0);let r=Math.random()*tw2;for(const p of hi){r-=p.w;if(r<=0)return p.r;}return hi[0].r;}}
+  GS.pity[egg.id]=(pity||0)+1;
+  let r=Math.random()*tw;for(const p of boosted){r-=p.w;if(r<=0)return p.r;}return boosted[0].r;
+}
+function rollTrait(){const tw=TRAITS.reduce((s,t)=>s+t.w,0);let r=Math.random()*tw;for(const t of TRAITS){r-=t.w;if(r<=0)return t.id;}return'normal';}
+function rollSpecies(rarity){const o=SPECIES.filter(s=>s.rarity===rarity);return o[Math.floor(Math.random()*o.length)];}
+
+let isHatching=false,canCloseHatch=false;
+function doHatch(eid){
+  if(isHatching)return;const egg=EGGS.find(e=>e.id===eid);if(!egg||GS.coins<egg.cost){notify('Not enough coins!');return;}
+  GS.coins-=egg.cost;
+  const rarity=rollRarity(egg),species=rollSpecies(rarity),trait=rollTrait(),name=genName();
+  const pet={id:Date.now().toString(36)+Math.random().toString(36).substr(2,5),species:species.id,name,rarity,trait,hatchedAt:Date.now(),interactions:0};
+  GS.pets.push(pet);GS.totalHatched++;
+  try{if(!(GS.collection instanceof Set))GS.collection=new Set(GS.collection||[]);GS.collection.add(pet.species+'_'+pet.rarity);if(pet.trait!=='normal')GS.collection.add(pet.species+'_'+pet.rarity+'_'+pet.trait);}catch(e){}
+  save();sync();updateUI();showRoulette(egg,pet);
+}
+function doMulti(eid,count){
+  if(isHatching)return;const egg=EGGS.find(e=>e.id===eid);const cost=egg.cost*(count===10?9:count);
+  if(!egg||GS.coins<cost){notify('Not enough coins!');return;}
+  GS.coins-=cost;const results=[];
+  for(let i=0;i<count;i++){const r=rollRarity(egg),sp=rollSpecies(r),tr=rollTrait(),nm=genName();
+    const pet={id:Date.now().toString(36)+Math.random().toString(36).substr(2,5)+i,species:sp.id,name:nm,rarity:r,trait:tr,hatchedAt:Date.now(),interactions:0};
+    GS.pets.push(pet);GS.totalHatched++;try{if(!(GS.collection instanceof Set))GS.collection=new Set(GS.collection||[]);GS.collection.add(pet.species+'_'+pet.rarity);if(pet.trait!=='normal')GS.collection.add(pet.species+'_'+pet.rarity+'_'+pet.trait);}catch(e){}results.push(pet);}
+  save();sync();updateUI();
+  results.sort((a,b)=>RARITY_ORDER.indexOf(b.rarity)-RARITY_ORDER.indexOf(a.rarity));
+  showRoulette(egg,results[0],results.length);
+}
+
+// ===== SOL'S RNG ROULETTE + CUTSCENES =====
+function showRoulette(egg,pet,totalCount){
+  isHatching=true;canCloseHatch=false;
+  document.getElementById('hatchOverlay').classList.add('active');
+  document.getElementById('hatchResult').classList.remove('show');
+  document.getElementById('hClick').className='hatch-click';
+  document.getElementById('cutsceneCv').style.display='none';
+  document.getElementById('cutsceneCv').classList.remove('show');
+  document.getElementById('rouletteWrap').style.display='block';
+  const strip=document.getElementById('rouletteStrip');strip.innerHTML='';strip.style.left='0px';
+  const IW=90,total=45,winIdx=35;
+  for(let i=0;i<total;i++){
+    const div=document.createElement('div');div.className='roulette-item';
+    const cv=document.createElement('canvas');cv.width=56;cv.height=56;cv.style.cssText='width:56px;height:56px;image-rendering:pixelated';
+    let fp;
+    if(i===winIdx){fp=pet;}else{const fr=rollRarity(egg);const fs=rollSpecies(fr);fp={species:fs.id,rarity:fr,trait:'normal',name:genName()};}
+    drawPet(cv.getContext('2d'),fp,56,0);div.appendChild(cv);
+    const nm=document.createElement('div');nm.className='ri-name';nm.textContent=fp.name;div.appendChild(nm);
+    const rb=document.createElement('div');rb.className='ri-rarity rarity-'+fp.rarity;rb.textContent=fp.rarity==='unknown'?'???':RARITY_LABELS[fp.rarity];div.appendChild(rb);
+    strip.appendChild(div);
+  }
+  // Delay one frame to ensure overlay is laid out before measuring
+  setTimeout(()=>{
+    const wrapW=document.getElementById('rouletteWrap').offsetWidth||400;
+    const targetX=-(winIdx*IW-wrapW/2+IW/2);
+    let startTime=null;const duration=3200;
+    function ease(t){return 1-Math.pow(1-t,3);}
+    function anim(ts){
+      if(!startTime)startTime=ts;
+      const p=Math.min(1,(ts-startTime)/duration);
+      strip.style.left=(targetX*ease(p))+'px';
+      if(p<1)requestAnimationFrame(anim);
+      else setTimeout(()=>doReveal(egg,pet,totalCount),350);
+    }
+    requestAnimationFrame(anim);
+  },50);
+}
+
+function doReveal(egg,pet,totalCount){
+  const flash=document.getElementById('rFlash');
+  const ri=RARITY_ORDER.indexOf(pet.rarity);
+  const sp=SPECIES.find(s=>s.id===pet.species),tr=TRAITS.find(t=>t.id===pet.trait);
+  const color=RARITY_COLORS[pet.rarity];
+  // Calculate 1 in X
+  const tw=egg.pools.reduce((s,p)=>s+p.w,0);
+  const pool=egg.pools.find(p=>p.r===pet.rarity);
+  const sc=SPECIES.filter(s=>s.rarity===pet.rarity).length;
+  const trw=TRAITS.reduce((s,t)=>s+t.w,0);
+  const trObj=TRAITS.find(t=>t.id===pet.trait);
+  const chance=Math.round(1/((pool?pool.w:1)/tw/sc*(trObj.w/trw)));
+  const chanceStr=chance>1e9?'???':fmt(chance);
+
+  if(ri<=1){showCutscenePet(pet);showResultUI(pet,sp,tr,chanceStr,totalCount,color);}
+  else if(ri===2){document.getElementById('rouletteWrap').style.display='none';flash.style.backgroundColor=color;flash.style.opacity='0.2';setTimeout(()=>{flash.style.opacity='0';showCutscenePet(pet);showResultUI(pet,sp,tr,chanceStr,totalCount,color);},700);}
+  else if(ri===3){document.getElementById('rouletteWrap').style.display='none';flash.style.backgroundColor='#000';flash.style.opacity='0.8';setTimeout(()=>{flash.style.backgroundColor=color;flash.style.opacity='0.3';doStar(color);for(let i=0;i<15;i++)spawnP(color);},500);setTimeout(()=>{flash.style.opacity='0';showCutscenePet(pet);showResultUI(pet,sp,tr,chanceStr,totalCount,color);},1800);}
+  else if(ri===4){document.getElementById('rouletteWrap').style.display='none';flash.style.backgroundColor='#000';flash.style.opacity='1';setTimeout(()=>{flash.style.backgroundColor=color;flash.style.opacity='0.4';doStar(color);},800);setTimeout(()=>{flash.style.opacity='0.7';doShake(0.4);for(let i=0;i<30;i++)spawnP(color);},1500);setTimeout(()=>{flash.style.opacity='0';showCutscenePet(pet);showResultUI(pet,sp,tr,chanceStr,totalCount,color);},2500);}
+  else{
+    // MYTHICAL+ full cutscene
+    document.getElementById('rouletteWrap').style.display='none';
+    flash.style.backgroundColor='#000';flash.style.opacity='1';
+    setTimeout(()=>{flash.style.backgroundColor=color;flash.style.opacity='0.15';},1000);
+    setTimeout(()=>{flash.style.opacity='0.3';},1500);
+    setTimeout(()=>{flash.style.opacity='0.5';doStar(color);doStar('#fff');},2000);
+    setTimeout(()=>{flash.style.opacity='0.9';flash.style.backgroundColor='#fff';doShake(0.3+ri*0.1);const n=30+ri*15;for(let i=0;i<n;i++)spawnP(color);for(let i=0;i<10;i++)spawnP('#fff');},2800);
+    setTimeout(()=>{flash.style.opacity='0';showCutscenePet(pet);showResultUI(pet,sp,tr,chanceStr,totalCount,color);if(ri>=8){let pi=setInterval(()=>{if(!isHatching){clearInterval(pi);return;}for(let i=0;i<3;i++)spawnP(color);},200);}},3500);
+  }
+}
+function showCutscenePet(pet){const cv=document.getElementById('cutsceneCv');cv.style.display='block';cv.style.transform='scale(0.5)';const ctx=cv.getContext('2d');ctx.clearRect(0,0,200,200);drawPet(ctx,pet,180,animFrame,10,10);requestAnimationFrame(()=>cv.classList.add('show'));let f=0;const a=setInterval(()=>{if(!isHatching){clearInterval(a);return;}f++;ctx.clearRect(0,0,200,200);drawPet(ctx,pet,180,f,10,10);},250);}
+function showResultUI(pet,sp,tr,chanceStr,totalCount,color){
+  const r=document.getElementById('hatchResult');
+  document.getElementById('hText').textContent=pet.name;document.getElementById('hText').style.color=color;document.getElementById('hText').className='hatch-text '+(tr.css||'');
+  document.getElementById('hTag').textContent=pet.rarity==='unknown'?'???':RARITY_LABELS[pet.rarity];document.getElementById('hTag').className='hatch-rarity-tag rarity-'+pet.rarity;
+  let sub=`${tr.name!=='Normal'?tr.name+' ':''}${sp.name} · +${fmt((RARITY_INCOME[sp.rarity]||0)*tr.mult)}/s`;
+  if(totalCount>1)sub+=` (+${totalCount-1} more)`;
+  document.getElementById('hSub').textContent=sub;
+  document.getElementById('h1in').textContent=`1 in ${chanceStr}`;
+  r.classList.add('show');canCloseHatch=true;document.getElementById('hClick').className='hatch-click show';
+}
+function doStar(c){const s=document.createElement('div');s.textContent='✦';s.style.cssText=`position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:205;pointer-events:none;font-size:50px;color:${c};animation:starSpin 1.2s ease-out forwards;text-shadow:0 0 30px ${c};`;document.body.appendChild(s);setTimeout(()=>s.remove(),1200);}
+function doShake(d){document.body.style.animation='none';document.body.offsetHeight;document.body.style.animation=`shake ${d}s`;}
+function spawnP(c){const p=document.createElement('div');p.className='particle';const s=3+Math.random()*8;p.style.cssText=`width:${s}px;height:${s}px;background:${c};left:${innerWidth/2}px;top:${innerHeight/2}px;opacity:1;transition:all ${0.5+Math.random()*1.2}s ease-out;box-shadow:0 0 ${s}px ${c};`;document.body.appendChild(p);requestAnimationFrame(()=>{p.style.left=(innerWidth/2+(Math.random()-0.5)*500)+'px';p.style.top=(innerHeight/2+(Math.random()-0.5)*500)+'px';p.style.opacity='0';});setTimeout(()=>p.remove(),2000);}
+document.getElementById('hatchOverlay').onclick=function(){if(!isHatching||!canCloseHatch)return;isHatching=false;document.getElementById('hatchOverlay').classList.remove('active');document.getElementById('hatchResult').classList.remove('show');document.getElementById('hClick').className='hatch-click';document.getElementById('rFlash').style.opacity=0;document.getElementById('cutsceneCv').style.display='none';document.getElementById('cutsceneCv').classList.remove('show');updateUI();renderEggs();};
+
+// ===== AUTO-ROLL =====
+let autoRollActive=false,autoRollTimer=null;
+function populateAutoRollSelect(){
+  const sel=document.getElementById('autoRollEgg');sel.innerHTML='';
+  EGGS.forEach(e=>{const o=document.createElement('option');o.value=e.id;o.textContent=e.name+' ('+fmt(e.cost)+')';sel.appendChild(o);});
+}
+function toggleAutoRoll(){
+  autoRollActive=!autoRollActive;
+  const btn=document.getElementById('autoRollBtn');
+  if(autoRollActive){
+    btn.textContent='🔄 AUTO-ROLL: ON';btn.style.background='#22c55e';btn.style.color='#111';btn.style.borderColor='#22c55e';
+    doAutoRoll();
+  }else{
+    btn.textContent='🔄 AUTO-ROLL: OFF';btn.style.background='var(--bg3)';btn.style.color='var(--text2)';btn.style.borderColor='var(--border)';
+    if(autoRollTimer)clearTimeout(autoRollTimer);
+    document.getElementById('autoRollStatus').textContent='';
+  }
+}
+function doAutoRoll(){
+  if(!autoRollActive||isHatching)return autoRollTimer=setTimeout(doAutoRoll,500);
+  const eggId=document.getElementById('autoRollEgg').value;
+  const egg=EGGS.find(e=>e.id===eggId);
+  if(!egg||GS.coins<egg.cost){
+    document.getElementById('autoRollStatus').textContent='Waiting for coins...';
+    autoRollTimer=setTimeout(doAutoRoll,1000);return;
+  }
+  document.getElementById('autoRollStatus').textContent='Rolling...';
+  doHatch(eggId);
+  // Wait for hatch to finish then auto-close and roll again
+  autoRollTimer=setTimeout(function checkHatch(){
+    if(canCloseHatch){
+      document.getElementById('hatchOverlay').click();
+      autoRollTimer=setTimeout(doAutoRoll,800);
+    }else{
+      autoRollTimer=setTimeout(checkHatch,200);
+    }
+  },3500);
+}
+
+// ===== PETS =====
+function renderPets(){
+  const g=document.getElementById('petsGrid'),no=document.getElementById('noPetsMsg');g.innerHTML='';
+  let pets=[...GS.pets];
+  const fr=document.getElementById('filterR').value;if(fr!=='all')pets=pets.filter(p=>p.rarity===fr);
+  const sq=document.getElementById('searchP').value.toLowerCase();
+  if(sq)pets=pets.filter(p=>p.name.toLowerCase().includes(sq)||SPECIES.find(s=>s.id===p.species)?.name.toLowerCase().includes(sq));
+  const sort=document.getElementById('sortS').value;
+  switch(sort){case 'newest':pets.sort((a,b)=>b.hatchedAt-a.hatchedAt);break;case 'rarity':pets.sort((a,b)=>RARITY_ORDER.indexOf(b.rarity)-RARITY_ORDER.indexOf(a.rarity));break;case 'name':pets.sort((a,b)=>a.name.localeCompare(b.name));break;case 'income':pets.sort((a,b)=>{const sa=SPECIES.find(s=>s.id===b.species),sb=SPECIES.find(s=>s.id===a.species),ta=TRAITS.find(t=>t.id===b.trait),tb=TRAITS.find(t=>t.id===a.trait);return((RARITY_INCOME[sa?.rarity]||0)*(ta?.mult||1))-((RARITY_INCOME[sb?.rarity]||0)*(tb?.mult||1));});break;}
+  if(!pets.length){no.style.display='block';return;}no.style.display='none';
+  pets.forEach(pet=>{const sp=SPECIES.find(s=>s.id===pet.species),tr=TRAITS.find(t=>t.id===pet.trait);const c=document.createElement('div');c.className='pet-card';c.onclick=()=>openViewer(pet);const cv=document.createElement('canvas');cv.width=64;cv.height=64;cv.style.cssText='image-rendering:pixelated;width:64px;height:64px';drawPet(cv.getContext('2d'),pet,64,0);c.appendChild(cv);const nm=document.createElement('div');nm.className='pet-name '+(tr.css||'');nm.textContent=pet.name;c.appendChild(nm);const spc=document.createElement('div');spc.className='pet-species';spc.textContent=`${sp.name}·${fmt((RARITY_INCOME[sp.rarity]||0)*tr.mult)}/s`;c.appendChild(spc);const rb=document.createElement('div');rb.className=`pet-rarity rarity-${pet.rarity}`;rb.textContent=pet.rarity==='unknown'?'???':RARITY_LABELS[pet.rarity];c.appendChild(rb);if(tr.id!=='normal'){const tb=document.createElement('div');tb.className='pet-trait '+(tr.css||'');tb.textContent=tr.name;c.appendChild(tb);}
+    if(pet.signedBy){const st=document.createElement('div');st.className='signed-tag';st.textContent='✍️ '+pet.signedBy;c.prepend(st);}
+    g.appendChild(c);});
+}
+
+// ===== INDEX / COLLECTION =====
+function renderIndex(){
+  const c=document.getElementById('indexContent');c.innerHTML='';
+  const totalPossible=SPECIES.length;
+  const found=new Set();
+  if(GS.collection instanceof Set)GS.collection.forEach(k=>{const parts=k.split('_');found.add(parts[0]);});
+  const foundCount=SPECIES.filter(s=>found.has(s.id)).length;
+  c.innerHTML=`<div class="index-stats">Discovered <b>${foundCount}</b> / ${totalPossible} species</div>`;
+  const grid=document.createElement('div');grid.className='index-grid';
+  SPECIES.forEach(sp=>{
+    const item=document.createElement('div');
+    const isFound=found.has(sp.id);
+    item.className='index-item '+(isFound?'found':'notfound');
+    const cv=document.createElement('canvas');cv.width=48;cv.height=48;cv.style.cssText='image-rendering:pixelated;width:48px;height:48px';
+    if(isFound){drawPet(cv.getContext('2d'),{species:sp.id,rarity:sp.rarity,trait:'normal'},48,0);}else{const ctx=cv.getContext('2d');ctx.fillStyle='#333';ctx.font='20px monospace';ctx.textAlign='center';ctx.fillText('?',24,30);}
+    item.appendChild(cv);
+    const nm=document.createElement('div');nm.className='idx-name';nm.textContent=isFound?sp.name:'???';item.appendChild(nm);
+    const rb=document.createElement('div');rb.className='idx-rarity rarity-'+sp.rarity;rb.textContent=sp.rarity==='unknown'?'???':RARITY_LABELS[sp.rarity];item.appendChild(rb);
+    grid.appendChild(item);
+  });
+  c.appendChild(grid);
+}
+
+// ===== VIEWER =====
+let viewerAnim=null,lastInteract={};
+function openViewer(pet){viewingPet=pet;document.getElementById('petViewer').classList.add('active');const sp=SPECIES.find(s=>s.id===pet.species),tr=TRAITS.find(t=>t.id===pet.trait);
+  const signedHTML=pet.signedBy?`<div class="signed-tag" style="font-size:8px;margin-bottom:4px">✍️ Signed by ${pet.signedBy}</div>`:'';
+  document.getElementById('vName').innerHTML=signedHTML+pet.name;document.getElementById('vName').className='viewer-name '+(tr.css||'');document.getElementById('vDetails').innerHTML=`${tr.name!=='Normal'?'<b>'+tr.name+'</b> ':''}${pet.rarity==='unknown'?'???':RARITY_LABELS[pet.rarity]} ${sp.name}<br>Income: ${fmt((RARITY_INCOME[sp.rarity]||0)*tr.mult)}/s | Interactions: ${pet.interactions||0}`;if(viewerAnim)clearInterval(viewerAnim);let f=0;const cv=document.getElementById('viewerCv'),ctx=cv.getContext('2d');viewerAnim=setInterval(()=>{ctx.clearRect(0,0,200,200);if(viewingPet)drawPet(ctx,viewingPet,180,f++,10,10);},250);updateCD();}
+function closeViewer(){document.getElementById('petViewer').classList.remove('active');viewingPet=null;if(viewerAnim)clearInterval(viewerAnim);}
+function updateCD(){const cd=document.getElementById('cdBtn');if(!viewingPet){cd.style.display='none';return;}const last=lastInteract[viewingPet.id]||0;const rem=Math.max(0,5-Math.floor((Date.now()-last)/1000));if(rem>0){cd.style.display='inline-block';cd.textContent=`⏱ ${rem}s`;document.querySelectorAll('.viewer-actions button:not(#cdBtn):not(:last-child)').forEach(b=>b.disabled=true);}else{cd.style.display='none';document.querySelectorAll('.viewer-actions button:not(#cdBtn):not(:last-child)').forEach(b=>b.disabled=false);}}
+setInterval(updateCD,500);
+function petInteract(action){if(!viewingPet)return;const now=Date.now();if(lastInteract[viewingPet.id]&&now-lastInteract[viewingPet.id]<5000){notify('Cooldown!');return;}lastInteract[viewingPet.id]=now;const pet=GS.pets.find(p=>p.id===viewingPet.id);if(!pet)return;pet.interactions=(pet.interactions||0)+1;let reward=action==='play'?3:action==='feed'?2:1;const tr=TRAITS.find(t=>t.id===pet.trait),sp=SPECIES.find(s=>s.id===pet.species);reward*=tr.mult*Math.sqrt((RARITY_INCOME[sp.rarity]||1));GS.coins+=reward;GS.totalCoins+=reward;GS.qp.interactions=(GS.qp.interactions||0)+1;notify(`+${fmt(reward.toFixed(1))} 🪙`);document.getElementById('viewerCv').style.filter='brightness(1.5)';setTimeout(()=>document.getElementById('viewerCv').style.filter='',150);save();updateUI();updateCD();}
+function releasePet(){if(!viewingPet||!confirm(`Release ${viewingPet.name}?`))return;GS.pets=GS.pets.filter(p=>p.id!==viewingPet.id);closeViewer();save();sync();updateUI();renderPets();}
+
+// ===== QUESTS =====
+function renderQuests(){
+  const c=document.getElementById('questContent');c.innerHTML='';
+  const now=Date.now(),canClaim=now-(GS.lastDaily||0)>86400000,streak=GS.dailyStreak||0;
+  const dr=[100,250,500,1000,2500,5000,10000];
+  let h=`<div class="daily-bonus"><h3>DAILY BONUS</h3><div class="streak-dots">`;
+  for(let i=0;i<7;i++)h+=`<div class="streak-dot${i<streak?' filled':''}${i===streak?' current':''}">${i<streak?'✓':fmt(dr[i])}</div>`;
+  h+=`</div><button class="btn-primary" style="width:auto;padding:6px 16px;font-size:9px" onclick="claimDaily()" ${canClaim?'':'disabled'}>${canClaim?'CLAIM '+fmt(dr[Math.min(streak,6)])+' 🪙':'Claimed!'}</button></div>`;
+  c.innerHTML=h;
+  const quests=[{id:'h5',t:'Hatch 5',d:'Hatch 5 eggs',n:5,k:'totalHatched',rw:500},{id:'h25',t:'Hatch 25',d:'Hatch 25 eggs',n:25,k:'totalHatched',rw:5000},{id:'h100',t:'Hatch 100',d:'Hatch 100 eggs',n:100,k:'totalHatched',rw:50000},{id:'c10',t:'Collect 10',d:'Have 10 pets',n:10,k:'petCount',rw:2000},{id:'c50',t:'Collect 50',d:'Have 50 pets',n:50,k:'petCount',rw:25000},{id:'i20',t:'Interact 20x',d:'Pet/feed/play 20 times',n:20,k:'interactions',rw:1000},{id:'r1',t:'Find Rare',d:'Hatch a rare pet',n:1,k:'rareCount',rw:2000},{id:'e1',t:'Find Epic',d:'Hatch an epic pet',n:1,k:'epicCount',rw:10000},{id:'l1',t:'Find Legend',d:'Hatch legendary',n:1,k:'legendCount',rw:100000},{id:'d10',t:'Discover 10',d:'Find 10 species in index',n:10,k:'discovered',rw:5000}];
+  const ql=document.createElement('div');ql.className='quest-list';
+  quests.forEach(q=>{
+    let prog=0;const found=new Set();if(GS.collection instanceof Set)GS.collection.forEach(k=>found.add(k.split('_')[0]));
+    switch(q.k){case 'totalHatched':prog=GS.totalHatched;break;case 'petCount':prog=GS.pets.length;break;case 'interactions':prog=GS.qp.interactions||0;break;case 'rareCount':prog=GS.pets.filter(p=>RARITY_ORDER.indexOf(p.rarity)>=2).length;break;case 'epicCount':prog=GS.pets.filter(p=>RARITY_ORDER.indexOf(p.rarity)>=3).length;break;case 'legendCount':prog=GS.pets.filter(p=>RARITY_ORDER.indexOf(p.rarity)>=4).length;break;case 'discovered':prog=SPECIES.filter(s=>found.has(s.id)).length;break;}
+    const done=prog>=q.n,claimed=GS.qp['c_'+q.id];
+    const card=document.createElement('div');card.className='quest-card';
+    card.innerHTML=`<div><div class="quest-title">${done?'✅':''} ${q.t}</div><div class="quest-desc">${q.d}</div><div class="quest-progress">${Math.min(prog,q.n)}/${q.n}</div></div><div class="quest-reward"><div class="amt">🪙 ${fmt(q.rw)}</div>${done&&!claimed?`<button onclick="claimQuest('${q.id}',${q.rw})">CLAIM</button>`:(claimed?'<span style="font-size:7px;color:#22c55e">✓</span>':'')}</div>`;
+    ql.appendChild(card);
+  });c.appendChild(ql);
+}
+function claimDaily(){const dr=[100,250,500,1000,2500,5000,10000];const s=Math.min(GS.dailyStreak||0,6);GS.coins+=dr[s];GS.dailyStreak=(s+1)%7;GS.lastDaily=Date.now();save();updateUI();renderQuests();notify(`+${fmt(dr[s])} 🪙`);for(let i=0;i<8;i++)spawnP('#ffd700');}
+function claimQuest(id,rw){GS.coins+=rw;GS.qp['c_'+id]=true;save();updateUI();renderQuests();notify(`+${fmt(rw)} 🪙`);for(let i=0;i<5;i++)spawnP('#22c55e');}
+
+// ===== TRADING =====
+function connectWS(){const proto=location.protocol==='https:'?'wss:':'ws:';ws=new WebSocket(`${proto}//${location.host}`);ws.onopen=()=>ws.send(JSON.stringify({type:'identify',username:GS.username}));ws.onmessage=e=>{try{const m=JSON.parse(e.data);
+if(m.type==='id_ok'){if(m.isAdmin){isAdmin=true;document.getElementById('adminTabBtn').style.display='';populateAdminDropdowns();document.getElementById('userD').innerHTML=GS.username+' <span class="dev-badge">DEV🔨</span>';}serverLuck=m.luck||1;updateUI();}
+else if(m.type==='force_sync'){GS.pets=m.pets;GS.coins=m.coins;serverLuck=m.luck||1;save();updateUI();renderPets();notify('⚡ Data updated by admin!');}
+else if(m.type==='admin_msg'){showAdminToast(m.msg,m.from);}
+else if(m.type==='online')document.getElementById('onlineC').textContent=m.count;else if(m.type==='trade_request'){if(confirm(`${m.from} wants to trade!`))ws.send(JSON.stringify({type:'trade_accept',to:m.from,tradeId:m.tradeId}));else ws.send(JSON.stringify({type:'trade_decline',to:m.from}));}else if(m.type==='trade_accepted'){currentTradeId=m.tradeId;document.getElementById('tradeArea').style.display='block';document.getElementById('tradeStatus').textContent='Select pets!';renderTradeYour();}else if(m.type==='trade_declined')notify('Declined');else if(m.type==='trade_update'){const c=document.getElementById('tradeTheir');c.innerHTML='';const myIds=new Set(GS.pets.map(p=>p.id));const tp=(m.fromPets||[]).concat(m.toPets||[]).filter(p=>!myIds.has(p.id));(tp.length?tp:(m.fromPets||m.toPets||[])).forEach(p=>{const d=document.createElement('div');d.className='trade-pet-mini';const cv=document.createElement('canvas');cv.width=42;cv.height=42;cv.style.cssText='image-rendering:pixelated;width:42px;height:42px';drawPet(cv.getContext('2d'),p,42,0);d.appendChild(cv);const nm=document.createElement('div');nm.className='tpm-n';nm.textContent=p.name;d.appendChild(nm);c.appendChild(d);});}else if(m.type==='trade_waiting')notify('Waiting...');else if(m.type==='trade_complete'){const myIds=new Set(GS.pets.map(p=>p.id));const gave=m.fromPets.some(p=>myIds.has(p.id))?m.fromPets:m.toPets;const got=gave===m.fromPets?m.toPets:m.fromPets;GS.pets=GS.pets.filter(p=>!new Set(gave.map(pp=>pp.id)).has(p.id)).concat(got);selectedTP.clear();document.getElementById('tradeArea').style.display='none';save();sync();updateUI();notify(`Got ${got.length} pet(s)!`);}else if(m.type==='trade_cancelled'){notify('Cancelled');document.getElementById('tradeArea').style.display='none';selectedTP.clear();}else if(m.type==='trade_error')notify(m.error);}catch(e){}};ws.onclose=()=>setTimeout(connectWS,3000);}
+function sendTradeReq(){const t=document.getElementById('tradeU').value.trim();if(!t||t===GS.username)return notify("Can't trade with yourself!");if(!ws||ws.readyState!==1)return notify('Not connected');const tid=Date.now().toString(36)+Math.random().toString(36).substr(2);currentTradeId=tid;ws.send(JSON.stringify({type:'trade_request',to:t,tradeId:tid}));document.getElementById('tradeStatus').textContent=`Waiting for ${t}...`;}
+let selectedTP=new Set();
+function renderTradeYour(){const c=document.getElementById('tradeYour');c.innerHTML='';GS.pets.forEach(p=>{const d=document.createElement('div');d.className='trade-pet-mini'+(selectedTP.has(p.id)?' selected':'');const cv=document.createElement('canvas');cv.width=42;cv.height=42;cv.style.cssText='image-rendering:pixelated;width:42px;height:42px';drawPet(cv.getContext('2d'),p,42,0);d.appendChild(cv);const nm=document.createElement('div');nm.className='tpm-n';nm.textContent=p.name;d.appendChild(nm);d.onclick=()=>{if(selectedTP.has(p.id))selectedTP.delete(p.id);else selectedTP.add(p.id);renderTradeYour();if(ws&&currentTradeId)ws.send(JSON.stringify({type:'trade_update',tradeId:currentTradeId,pets:GS.pets.filter(pp=>selectedTP.has(pp.id))}));};c.appendChild(d);});}
+function confirmTrade(){if(ws&&currentTradeId)ws.send(JSON.stringify({type:'trade_confirm',tradeId:currentTradeId}));notify('Confirmed!');}
+function cancelTrade(){if(ws&&currentTradeId)ws.send(JSON.stringify({type:'trade_cancel',tradeId:currentTradeId}));selectedTP.clear();document.getElementById('tradeArea').style.display='none';}
+
+// ===== BOOKMARKLET - embeds username + server =====
+function updateBM(){
+  const s=location.origin,u=GS.username;
+  const code=`javascript:void((function(){if(document.getElementById('ppet-root')){document.getElementById('ppet-root').remove();return;}window._PP_SERVER='${s}';window._PP_USER='${u}';var s=document.createElement('script');s.src='${s}/pet-widget.js?t='+Date.now();document.body.appendChild(s);})())`;
+  document.getElementById('bmLink').href=code;
+  document.getElementById('bmCode').textContent=code;
+}
+
+// ===== STARS =====
+function initStars(){const cv=document.getElementById('starsCv'),ctx=cv.getContext('2d');cv.width=innerWidth;cv.height=innerHeight;const stars=Array.from({length:100},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,r:Math.random()*1.2+0.3,s:Math.random()*0.12+0.03,b:Math.random()}));function draw(){ctx.clearRect(0,0,cv.width,cv.height);stars.forEach(st=>{st.b+=(Math.random()-0.5)*0.03;st.b=Math.max(0.15,Math.min(1,st.b));ctx.fillStyle=`rgba(180,190,255,${st.b*0.4})`;ctx.beginPath();ctx.arc(st.x,st.y,st.r,0,Math.PI*2);ctx.fill();st.y-=st.s;if(st.y<-5){st.y=cv.height+5;st.x=Math.random()*cv.width;}});requestAnimationFrame(draw);}draw();addEventListener('resize',()=>{cv.width=innerWidth;cv.height=innerHeight;});}
+
+// ===== LOGIN =====
+function enterGame(u,devId){
+  const saved=localStorage.getItem('pixelpets_username');
+  if(saved===u)load();else{GS.coins=100;GS.pets=[];GS.totalHatched=0;GS.pity={};GS.qp={};GS.collection=new Set();GS.totalCoins=0;GS.dailyStreak=0;GS.lastDaily=0;}
+  GS.username=u;
+  deviceId=devId||deviceId;
+  // Show DEV badge if admin
+  const nameEl=document.getElementById('userD');
+  if(isAdmin)nameEl.innerHTML=u+' <span class="dev-badge">DEV🔨</span>';
+  else nameEl.textContent=u;
+  document.getElementById('deviceIdDisplay').textContent='ID: #'+deviceId;
+  save();sync();
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('gameScreen').classList.add('active');
+  renderEggs();updateUI();connectWS();
+}
+function doLogin(){const u=document.getElementById('usernameInput').value.trim();if(!u||u.length<2){document.getElementById('loginError').textContent='2+ chars';document.getElementById('loginError').style.display='block';return;}if(u.replace(/[^a-zA-Z0-9_]/g,'')!==u){document.getElementById('loginError').textContent='Letters/numbers/_ only';document.getElementById('loginError').style.display='block';return;}
+  registerDevice().then(()=>{
+    fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,deviceId})}).then(r=>r.json()).then(d=>{
+      if(d.error){document.getElementById('loginError').textContent=d.error;document.getElementById('loginError').style.display='block';return;}
+      isAdmin=d.isAdmin||false;enterGame(u,d.deviceId);
+    }).catch(()=>enterGame(u));
+  });
+}
+document.getElementById('usernameInput').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+
+// ===== INIT =====
+// ===== ADMIN FUNCTIONS =====
+function adminAPI(action,target,data){return fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({deviceId,action,target,data})}).then(r=>r.json());}
+function populateAdminDropdowns(){
+  const ss=document.getElementById('adminSpecies');ss.innerHTML='';SPECIES.forEach(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=s.name+' ('+RARITY_LABELS[s.rarity]+')';ss.appendChild(o);});
+  const rs=document.getElementById('adminRarity');rs.innerHTML='';RARITY_ORDER.forEach(r=>{const o=document.createElement('option');o.value=r;o.textContent=r==='unknown'?'???':RARITY_LABELS[r];rs.appendChild(o);});
+  const ts=document.getElementById('adminTrait');ts.innerHTML='';TRAITS.forEach(t=>{const o=document.createElement('option');o.value=t.id;o.textContent=t.name+' (x'+t.mult+')';ts.appendChild(o);});
+}
+function adminRefreshPlayers(){
+  adminAPI('get_players').then(d=>{
+    if(!d.players)return;
+    const sel=document.getElementById('adminTarget');sel.innerHTML='<option value="">Select player...</option>';
+    const list=document.getElementById('adminPlayerList');list.innerHTML='';
+    d.players.forEach(p=>{
+      const o=document.createElement('option');o.value=p.username;o.textContent=p.username+' (#'+p.deviceId+')';sel.appendChild(o);
+      const div=document.createElement('div');div.className='admin-player';
+      div.innerHTML=`<span class="ap-name">${p.username} <span style="color:var(--text2)">#${p.deviceId}</span></span><span class="ap-info">${fmt(p.coins)} 🪙 | ${p.petCount} pets | ${p.luck}x luck | <span class="${p.online?'ap-online':'ap-offline'}">${p.online?'●':'○'}</span></span>`;
+      list.appendChild(div);
+    });
+  });
+}
+function adminLoadTarget(){
+  const t=document.getElementById('adminTarget').value;
+  if(!t){document.getElementById('adminStealList').innerHTML='Select a target';document.getElementById('adminSignList').innerHTML='Select a target';return;}
+  adminAPI('get_pets',t).then(d=>{
+    if(!d.pets)return;
+    // Steal list
+    const sl=document.getElementById('adminStealList');sl.innerHTML='';
+    d.pets.forEach(p=>{const sp=SPECIES.find(s=>s.id===p.species);const btn=document.createElement('button');btn.className='admin-btn';btn.style.cssText='margin:2px;font-size:7px;padding:3px 6px';btn.textContent=`${p.name} (${sp?.name||p.species})`;btn.onclick=()=>{if(confirm('Steal '+p.name+'?'))adminAPI('steal_pet',GS.username,{from:t,petId:p.id}).then(()=>{notify('🔥 Stole '+p.name+'!');adminLoadTarget();});};sl.appendChild(btn);});
+    // Sign list
+    const gl=document.getElementById('adminSignList');gl.innerHTML='';
+    d.pets.forEach(p=>{const sp=SPECIES.find(s=>s.id===p.species);const btn=document.createElement('button');btn.className='admin-btn purple';btn.style.cssText='margin:2px;font-size:7px;padding:3px 6px';btn.textContent=`✍️ ${p.name}${p.signedBy?' [SIGNED]':''}`;btn.onclick=()=>{adminAPI('sign_pet',t,{petId:p.id,signer:GS.username}).then(()=>{notify('✍️ Signed '+p.name+'!');adminLoadTarget();});};gl.appendChild(btn);});
+  });
+}
+function adminSetCoins(){const t=document.getElementById('adminTarget').value;const amt=parseFloat(document.getElementById('adminCoins').value)||0;if(!t)return notify('Select target');adminAPI('set_coins',t,{amount:amt}).then(()=>notify('💰 Set '+t+' coins to '+fmt(amt)));}
+function adminBless(){const t=document.getElementById('adminTarget').value;const amt=parseFloat(document.getElementById('adminCoins').value)||1e6;if(!t)return notify('Select target');adminAPI('bless',t,{amount:amt}).then(()=>notify('✨ Blessed '+t+' with '+fmt(amt)));}
+function adminSmite(){const t=document.getElementById('adminTarget').value;if(!t)return notify('Select target');if(!confirm('⚡ SMITE '+t+'? This resets their coins AND pets!'))return;adminAPI('smite',t).then(()=>notify('⚡ SMITED '+t+'!'));}
+function adminSetLuck(){const t=document.getElementById('adminTarget').value;const luck=parseFloat(document.getElementById('adminLuck').value)||1;if(!t)return notify('Select target');adminAPI('set_luck',t,{luck}).then(()=>notify('🍀 Set '+t+' luck to '+luck+'x'));}
+function adminGivePet(){
+  const t=document.getElementById('adminTarget').value;if(!t)return notify('Select target');
+  const species=document.getElementById('adminSpecies').value;
+  const rarity=document.getElementById('adminRarity').value;
+  const trait=document.getElementById('adminTrait').value;
+  const signed=document.getElementById('adminSigned').checked;
+  const pet={id:Date.now().toString(36)+Math.random().toString(36).substr(2,5),species,name:genName(),rarity,trait,hatchedAt:Date.now(),interactions:0};
+  if(signed)pet.signedBy=GS.username;
+  adminAPI('give_pet',t,{pet,signedBy:signed?GS.username:null}).then(()=>{notify('🎁 Gave '+pet.name+' to '+t+'!');for(let i=0;i<10;i++)spawnP(RARITY_COLORS[rarity]||'#f0f');});
+}
+function adminBroadcast(){const msg=document.getElementById('adminBroadcastMsg').value.trim();if(!msg)return;adminAPI('broadcast',null,{message:msg,signer:GS.username}).then(()=>{notify('📢 Broadcast sent!');document.getElementById('adminBroadcastMsg').value='';});}
+function showAdminToast(msg,from){
+  const t=document.createElement('div');t.className='admin-toast';
+  t.innerHTML=`<div class="at-from">📢 ${from||'ADMIN'} <span class="dev-badge">DEV🔨</span></div><div class="at-msg">${msg}</div>`;
+  document.body.appendChild(t);
+  for(let i=0;i<20;i++)spawnP('#ff0040');
+  setTimeout(()=>t.remove(),5000);
+}
+
+// ===== DEVICE ID =====
+function registerDevice(){
+  const existing=parseInt(localStorage.getItem('pp_deviceId'))||0;
+  return fetch('/api/device',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({existingId:existing})})
+    .then(r=>r.json()).then(d=>{deviceId=d.deviceId;isAdmin=d.isAdmin;localStorage.setItem('pp_deviceId',deviceId);document.getElementById('deviceIdDisplay').textContent='ID: #'+deviceId;})
+    .catch(()=>{deviceId=existing||1;});
+}
+
+function init(){
+  initStars();
+  const saved=localStorage.getItem('pixelpets_username');
+  if(saved&&saved.length>=2){
+    registerDevice().then(()=>{
+      fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:saved,deviceId})}).then(r=>r.json()).then(d=>{isAdmin=d.isAdmin||false;enterGame(saved,d.deviceId);}).catch(()=>enterGame(saved));
+    });
+  }else{
+    registerDevice();
+    const lcv=document.getElementById('loginPetCv'),lctx=lcv.getContext('2d');let lf=0;const demos=[{species:'bunny',trait:'normal',rarity:'common'},{species:'foxcub',trait:'shiny',rarity:'uncommon'},{species:'dragon',trait:'rainbow',rarity:'legendary'}];setInterval(()=>{lctx.clearRect(0,0,160,50);demos.forEach((p,i)=>{drawPet(lctx,p,44,lf,i*54,3);});lf++;},300);
+  }
+  setInterval(()=>{const inc=calcIncome();if(inc>0){GS.coins+=inc;GS.totalCoins=(GS.totalCoins||0)+inc;}updateUI();save();},1000);
+  setInterval(sync,30000);
+  (function loop(){animFrame++;requestAnimationFrame(loop);})();
+}
+init();
+</script>
+</body>
+</html>
